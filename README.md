@@ -20,4 +20,30 @@ Use the SQLite split of [BIRD Mini-Dev](https://github.com/bird-bench/mini_dev).
 2. Add error-triggered review and a replay view, then freeze the configuration.
 3. Evaluate on held-out questions and report accuracy, fixes, regressions and cost.
 
-The repository currently contains the project plan. The runner and evaluation commands will be added with their implementations.
+## Run the development agent
+
+Use Python 3.11 or later and its standard library. Run the commands from the repository directory. The first command fetches the [BIRD Mini-Dev annotations](https://huggingface.co/datasets/birdsql/bird_mini_dev) and one [SQLite database mirror](https://huggingface.co/datasets/prem-research/birdbench). Both files are verified by SHA-256. For an existing download, use `python dev_data.py --check`.
+
+```powershell
+python dev_data.py
+python run_agent.py --smoke
+python -m unittest -v test_agent
+```
+
+The smoke command executes a hand-written query for question 4. The tests exercise all three branches with scripted replies. Live predictions require a provider account.
+
+Set `OPENAI_API_KEY` or `DEEPSEEK_API_KEY` in your local process environment. Choose a Chat Completions model available to that account, then run:
+
+```powershell
+python run_agent.py --question-id 4 --provider openai --model YOUR_MODEL_ID
+# Alternative provider
+python run_agent.py --question-id 4 --provider deepseek --model deepseek-flash
+```
+
+Replace `--question-id 4` with `--dev` to run development IDs 0 through 9 (up to 30 requests). All ten use california_schools. Exclude IDs 0 through 15 from the later held-out draw because additional questions appeared in the dataset preview during setup. Additional databases are needed for the full evaluation.
+
+Each live run writes a fresh directory under `runs/`, one JSON trace per question. The trace records prompts, returned model ID, SQL, provider token usage when available, request time, database preview time, errors and up to three result rows. The independent evaluator should execute each final SQL against the full database. A successful preview indicates that the query ran.
+
+To compute a strategy's token total, sum the requests in its `call_ids`. Actual billed requests for a question are stored once in `calls`. For latency estimates, include the draft request and that strategy's own review and final preview. The feedback strategy also includes the initial preview time. These measurements cover model requests and limited previews; offline scoring is separate. DeepSeek calls explicitly disable thinking. Both adapters allow 1,024 output tokens and perform no automatic retry.
+
+The Python control flow and SQLite tool were written for this project with AI coding assistance. The [LangChain SQL agent](https://github.com/langchain-ai/text-to-sql-agent) was a conceptual reference. The current code uses Python's SQLite and HTTP modules directly.
