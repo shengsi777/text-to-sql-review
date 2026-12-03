@@ -2,6 +2,10 @@
 import json
 import os
 import re
+import sys
+import warnings
+from getpass import GetPassWarning, getpass
+from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from time import monotonic
@@ -21,6 +25,17 @@ class Model:
         self.model = model
         variable = provider.upper() + "_API_KEY"
         self.key = os.environ.get(variable)
+        if not self.key and provider == "deepseek":
+            local_key = Path(__file__).with_name(".env.deepseek")
+            if local_key.is_file():
+                self.key = local_key.read_text(encoding="utf-8-sig").strip()
+        if not self.key and sys.stdin is not None and sys.stdin.isatty():
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", GetPassWarning)
+                try:
+                    self.key = getpass(f"{variable} (hidden): ").strip()
+                except (GetPassWarning, EOFError):
+                    raise ValueError(f"Set {variable} locally before live mode") from None
         if not self.key:
             raise ValueError(f"Set {variable} locally before live mode")
 

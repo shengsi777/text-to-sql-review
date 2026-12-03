@@ -60,6 +60,16 @@ def run_question(question, ask):
     return trace
 
 
+def save_trace(folder, qid, trace):
+    trace["utc"] = datetime.now(timezone.utc).isoformat()
+    trace["input_sha256"] = {k: v[1] for k, v in FILES.items()}
+    output = folder / f"{qid}.json"
+    pending = output.with_suffix(".tmp")
+    pending.write_text(json.dumps(trace, ensure_ascii=False, indent=2), encoding="utf-8")
+    pending.replace(output)
+    return output
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
@@ -99,12 +109,7 @@ def main():
             failed |= bool(errors)
             print(q["question_id"], {n: b.get("result", {}).get("status", b.get("status"))
                   for n, b in trace["strategies"].items()}, errors, flush=True)
-        trace["utc"] = datetime.now(timezone.utc).isoformat()
-        trace["input_sha256"] = {k:v[1] for k,v in FILES.items()}
-        output = folder / f"{q['question_id']}.json"
-        pending = output.with_suffix(".tmp")
-        pending.write_text(json.dumps(trace, ensure_ascii=False, indent=2), encoding="utf-8")
-        pending.replace(output)
+        save_trace(folder, q["question_id"], trace)
         if not args.smoke and any(e in ("HTTP 401", "HTTP 402", "HTTP 403", "HTTP 429") for e in errors):
             print("Stopped batch after a provider access, balance or rate-limit error.")
             break

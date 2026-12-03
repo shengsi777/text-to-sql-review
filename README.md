@@ -22,6 +22,8 @@ Use the SQLite split of [BIRD Mini-Dev](https://github.com/bird-bench/mini_dev).
 
 ## Run the development agent
 
+For the local Windows interface, double-click `打开Agent工作台.cmd` or run `python agent_gui.py` after preparing the data. Select a development question and a saved run to inspect the three strategies. The **运行本题** button makes a new DeepSeek run (up to three requests) and saves its trace under `runs/`. Viewing existing runs is offline. Strict reference matches appear for runs with a `comparison.csv` from the development scorer.
+
 Use Python 3.11 or later and its standard library. Run the commands from the repository directory. The first command fetches the [BIRD Mini-Dev annotations](https://huggingface.co/datasets/birdsql/bird_mini_dev) and one [SQLite database mirror](https://huggingface.co/datasets/prem-research/birdbench). Both files are verified by SHA-256. For an existing download, use `python dev_data.py --check`.
 
 ```powershell
@@ -32,11 +34,9 @@ python -m unittest -v test_agent
 
 The smoke command executes a hand-written query for question 4. The tests exercise all three branches with scripted replies. Live predictions require a provider account.
 
-Set `OPENAI_API_KEY` or `DEEPSEEK_API_KEY` in your local process environment. Choose a Chat Completions model available to that account, then run:
+Start the first DeepSeek run from a local terminal. The agent checks `DEEPSEEK_API_KEY` first, then the optional Git-ignored `.env.deepseek` file beside `model_api.py` (one line containing only the key). If neither supplies a key, an interactive terminal prompts for it with hidden input.
 
 ```powershell
-python run_agent.py --question-id 4 --provider openai --model YOUR_MODEL_ID
-# Alternative provider
 python run_agent.py --question-id 4 --provider deepseek --model deepseek-flash
 ```
 
